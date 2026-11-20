@@ -88,7 +88,7 @@ pnpm format:check              # 只检查不写入（CI 用这个）
 - 部署由 Cloudflare 侧**一次性设置**完成（Workers Builds 连接 GitHub 仓库），之后每次推送自动执行：
   - 生产分支 `master`；构建命令 `pnpm build`；部署命令 `npx wrangler deploy`；产物目录由 `wrangler.jsonc` 的 `assets.directory` 指定，不需要另填根目录。
   - **预览部署**：在 Cloudflare 设置里开启非生产分支 / PR 预览；`wrangler.jsonc` 的 `previews: {}` 声明启用 Worker Previews，预览实例与生产 Worker 相互隔离，不会把流量切走，也不需要仓库里的预览工作流。
-  - 构建环境用 Node 22 + pnpm（版本由 `package.json` 的 `packageManager` 决定）；`pnpm-workspace.yaml` 的 `allowBuilds` 已放行 `workerd` / `better-sqlite3` 等安装脚本，不要加 `--ignore-scripts`。
+  - 构建环境用 Node 22 + pnpm（版本由 `package.json` 的 `packageManager` 决定）；`pnpm-workspace.yaml` 的 `allowBuilds` 已放行 `workerd` 等安装脚本，不要加 `--ignore-scripts`（内容库已改用 Node 内置 `node:sqlite`，不再需要 `better-sqlite3` 的原生编译）。
 - `wrangler.jsonc` 是 assets-only Worker（无 `main`、无服务端运行时）：`html_handling: auto-trailing-slash` 兼容本站 `xxx.html` 与 `xxx/index.html` 的混合产物，`not_found_handling: 404-page` 使用预渲染的 `404.html`。
 - 本地兜底：`pnpm deploy`（= `pnpm build` + `wrangler deploy`）手动发版，`pnpm preview`（= `wrangler dev`）按线上规则验收静态产物。
 - **不要加回** Pages 权限 / artifact 上传步骤，也不要在仓库里引入 `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` 依赖：凭据由 Cloudflare 构建环境自己注入，再配一套 CI 部署只会出现两条链路互相覆盖。
@@ -236,7 +236,7 @@ content.config.ts / nuxt.config.ts / wrangler.jsonc
 
 - `tsconfig.json` 只 `extends ./.nuxt/tsconfig.json`；别名：`~` / `@` → `app/`，`~~` → 仓库根，`#shared` → `shared/`，`#server` → `server/`。
 - 改了影响类型 / 别名的 `nuxt.config.ts` 或 `app.config.ts` 后跑一次 `pnpm exec nuxt prepare`（`#build/ui.css` 也靠它生成）。
-- `@nuxt/content` 需要 `better-sqlite3` 原生绑定：已在 `pnpm-workspace.yaml` 的 `allowBuilds` 放行，**不要在 CI 上加 `--ignore-scripts`**。
+- `@nuxt/content` 用 Node 内置的 `node:sqlite`（`experimental.sqliteConnector: 'native'`），**不需要 `better-sqlite3`**，也没有对应的 `allowBuilds` 条目；Node 22 会打一条 `ExperimentalWarning`，属正常。
 - 服务端路由里查询内容库必须 `queryCollection(event, 'posts')`（带 event）；JSON 路由用 `api/xxx.json.ts`，不要写 `[slug].json.ts`（Nitro 会把后缀并进参数）。
 - `:to="/"` 是非法绑定（会被当成正则），写 `to="/"`。
 - `ui.colorMode: false` 与 `ui.fonts: false` 都不能打开：前者会注入第二个首帧脚本（按系统偏好写 `.dark`）与 `cfo-theme` 打架，后者会接管字体栈。
