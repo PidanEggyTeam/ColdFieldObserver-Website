@@ -1,3 +1,11 @@
+# unhead 3.5.x 的 @unhead/bundler 用 oxc-parser 做静态替换，
+# 当前环境预渲染时报 "Array buffer allocation failed"。
+# 固定到 3.4.3（与 PidanUI / OpenPidanUI 官网一致）。
+overrides:
+  unhead: 3.4.3
+  '@unhead/vue': 3.4.3
+  '@unhead/bundler': 3.4.3
+
 # pnpm 12：允许执行安装脚本的依赖白名单（esbuild 需要下载本地二进制）
 allowBuilds:
   esbuild: true
