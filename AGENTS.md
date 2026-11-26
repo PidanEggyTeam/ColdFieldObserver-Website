@@ -41,14 +41,14 @@
 
 ## 项目概况
 
-| 项       | 值                                                                                                                                              |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 定位     | 个人站点，纯静态（SSG），以 assets-only Worker 部署于 Cloudflare Workers Static Assets                                                          |
-| 线上地址 | https://coldfield.skystarlight.top（`app.baseURL = '/'`，URL 不带 `.html` 与尾斜杠）                                                            |
-| 技术栈   | Nuxt `4.6.3` + Vue 3 + TypeScript（别名装 TS 6 API，见「代码风格与 CI」）+ Tailwind CSS `4.3.3` + **Nuxt UI `4.12`** + @nuxt/content `3.16`     |
-| 包管理器 | pnpm 12（依赖构建设置在 `pnpm-workspace.yaml` 的 `allowBuilds`）                                                                                |
-| 发布流程 | 分支 / PR 触发 `.github/workflows/lint.yml`（`format:check` → `lint` → `build`）；部署由 Cloudflare 侧连好 Git 后自动执行，仓库里没有部署流水线 |
-| 许可证   | MIT                                                                                                                                             |
+| 项       | 值                                                                                                                                                                                                                    |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 定位     | 个人站点，纯静态（SSG），以 assets-only Worker 部署于 Cloudflare Workers Static Assets                                                                                                                                |
+| 线上地址 | https://coldfield.skystarlight.top（`app.baseURL = '/'`，URL 不带 `.html` 与尾斜杠）                                                                                                                                  |
+| 技术栈   | Nuxt 5 夜间通道（`npm:nuxt-nightly@5x`） + Vue 3.5 / vue-router 5（Nuxt 5 起为显式 peer 依赖） + TypeScript（别名装 TS 6 API，见「代码风格与 CI」）+ Tailwind CSS `4.3.3` + **Nuxt UI `4.12`** + @nuxt/content `3.16` |
+| 包管理器 | pnpm 12（依赖构建设置在 `pnpm-workspace.yaml` 的 `allowBuilds`）                                                                                                                                                      |
+| 发布流程 | 分支 / PR 触发 `.github/workflows/lint.yml`（`format:check` → `lint` → `build`）；部署由 Cloudflare 侧连好 Git 后自动执行，仓库里没有部署流水线                                                                       |
+| 许可证   | MIT                                                                                                                                                                                                                   |
 
 > 样式由 Nuxt UI 4 接管，**只在确有特殊定制时才手写 CSS**。图标走 Nuxt UI 内置的 `@nuxt/icon`（不要另装 `@nuxt/icon`，两份实例会让 clientBundle 失效）。
 
@@ -88,7 +88,8 @@ pnpm format:check              # 只检查不写入（CI 用这个）
 - 部署由 Cloudflare 侧**一次性设置**完成（Workers Builds 连接 GitHub 仓库），之后每次推送自动执行：
   - 生产分支 `master`；构建命令 `pnpm build`；部署命令 `npx wrangler deploy`；产物目录由 `wrangler.jsonc` 的 `assets.directory` 指定，不需要另填根目录。
   - **预览部署**：在 Cloudflare 设置里开启非生产分支 / PR 预览；`wrangler.jsonc` 的 `previews: {}` 声明启用 Worker Previews，预览实例与生产 Worker 相互隔离，不会把流量切走，也不需要仓库里的预览工作流。
-  - 构建环境用 Node 22 + pnpm（版本由 `package.json` 的 `packageManager` 决定）；`pnpm-workspace.yaml` 的 `allowBuilds` 已放行 `workerd` 等安装脚本，不要加 `--ignore-scripts`（内容库已改用 Node 内置 `node:sqlite`，不再需要 `better-sqlite3` 的原生编译）。
+  - 构建环境用 Node 22.22+ + pnpm（版本由 `package.json` 的 `packageManager` 决定）；`pnpm-workspace.yaml` 的 `allowBuilds` 已放行 `workerd` 等安装脚本，不要加 `--ignore-scripts`（内容库已改用 Node 内置 `node:sqlite`，不再需要 `better-sqlite3` 的原生编译）。
+  - **Nuxt 走 5 夜间通道**（`nuxt: npm:nuxt-nightly@5x`）：跟进新版时按官方指南删 `pnpm-lock.yaml` 后重装，不要只改版本号留旧锁。`vue` / `vue-router` 是 Nuxt 5 的显式 peer 依赖，必须留在 `dependencies` 里（router 为 5.x）。`pnpm-workspace.yaml` 的 `overrides` 把 unhead 系列钉在 `3.4.3`——3.5.x 的预编译替换插件会让预渲染报 `Array buffer allocation failed`，升级前先确认该问题已修复再动这几条。
 - `wrangler.jsonc` 是 assets-only Worker（无 `main`、无服务端运行时）：`html_handling: auto-trailing-slash` 兼容本站 `xxx.html` 与 `xxx/index.html` 的混合产物，`not_found_handling: 404-page` 使用预渲染的 `404.html`。
 - 本地兜底：`pnpm deploy`（= `pnpm build` + `wrangler deploy`）手动发版，`pnpm preview`（= `wrangler dev`）按线上规则验收静态产物。
 - **不要加回** Pages 权限 / artifact 上传步骤，也不要在仓库里引入 `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` 依赖：凭据由 Cloudflare 构建环境自己注入，再配一套 CI 部署只会出现两条链路互相覆盖。
