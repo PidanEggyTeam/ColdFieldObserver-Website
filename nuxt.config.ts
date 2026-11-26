@@ -2,8 +2,8 @@ import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
-import { buildRoutes } from './build/post-index';
-import { rehypeExternalLinksBlank } from './build/rehype-external-links';
+import { buildRoutes } from './build/post-index.ts';
+import { rehypeExternalLinksBlank } from './build/rehype-external-links.ts';
 
 // ============================================================
 // 冷域观者的个人网站 · Nuxt 站点配置
@@ -42,6 +42,9 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
 
   modules: ['@nuxt/content', '@nuxt/ui'],
+
+  // 启用 Nuxt 5 预览期行为（Vite Environment API、大小写路由、Nitro 自动导入关闭等）
+  future: { compatibilityVersion: 5 },
 
   // ============================================================
   // Nuxt UI 接入策略
