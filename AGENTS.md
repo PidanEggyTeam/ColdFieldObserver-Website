@@ -24,7 +24,7 @@
 - 为什么（同作者 PidanUI 官网的返工教训：`a3045cc` 引入 `public/custom/{custom.css,custom.js}`，`b5b79b1` 又全部拆回主站代码）：
   - **SPA 不接管**：注入的脚本只在首次加载扫一遍 DOM，站内跳转后新增的页面不会被处理（滚动显现、进度条、返回顶部全部失效），而本站是 Nuxt 客户端路由。
   - **绕开样式分层**：`public/` 里的 CSS 拿不到 Tailwind 的 `@layer`，只能靠 `!important` 和特异性堆叠去压既有规则，改一处坏一片。
-  - **不受类型与 lint 覆盖**：`public/` 是原样拷贝，`eslint.config.mjs` 与 `pnpm build` 都不会检查，等于在受管代码之外开了一个无人守的口子。
+  - **不受类型与 lint 覆盖**：`public/` 是原样拷贝，`.oxlintrc.json`（`ignorePatterns` 已排除 `public/`）与 `pnpm build` 都不会检查，等于在受管代码之外开了一个无人守的口子。
   - **重复实现**：站内已有 `useScrollReveal` / `PageProgress` 等能力，注入层再写一份必然与它们冲突。
 - `public/` 只放**原样发给浏览器、不需要加工的资源**：图片、favicon、Bing 站长验证文件、`giscus/` 下的评论皮肤。例外是 `giscus/*.css`——那是 giscus iframe 跨源拉取的第三方皮肤，必须公网可访问的独立 URL，不属于本站样式（且主题 URL 要跟随实际访问源，见 `GiscusComments.vue`）。
 
@@ -41,16 +41,16 @@
 
 ## 项目概况
 
-| 项       | 值                                                                                                                                                                                                                    |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 定位     | 个人站点，纯静态（SSG），以 assets-only Worker 部署于 Cloudflare Workers Static Assets                                                                                                                                |
-| 线上地址 | https://coldfield.skystarlight.top（`app.baseURL = '/'`，URL 不带 `.html` 与尾斜杠）                                                                                                                                  |
-| 技术栈   | Nuxt 5 夜间通道（`npm:nuxt-nightly@5x`） + Vue 3.5 / vue-router 5（Nuxt 5 起为显式 peer 依赖） + TypeScript（别名装 TS 6 API，见「代码风格与 CI」）+ Tailwind CSS `4.3.3` + **Nuxt UI `4.12`** + @nuxt/content `3.16` |
-| 包管理器 | pnpm 12（依赖构建设置在 `pnpm-workspace.yaml` 的 `allowBuilds`）                                                                                                                                                      |
-| 发布流程 | 分支 / PR 触发 `.github/workflows/lint.yml`（`format:check` → `lint` → `build`）；部署由 Cloudflare 侧连好 Git 后自动执行，仓库里没有部署流水线                                                                       |
-| 许可证   | MIT                                                                                                                                                                                                                   |
+| 项       | 值                                                                                                                                                                                                       |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 定位     | 个人站点，纯静态（SSG），以 assets-only Worker 部署于 Cloudflare Workers Static Assets                                                                                                                   |
+| 线上地址 | https://coldfield.skystarlight.top（`app.baseURL = '/'`，URL 不带 `.html` 与尾斜杠）                                                                                                                     |
+| 技术栈   | Nuxt 5 夜间通道（`npm:nuxt-nightly@5x`） + Vue `3.5.46` / vue-router `5.5.1`（Nuxt 5 起为显式 peer 依赖） + TypeScript `7.0`（正式版）+ Tailwind CSS `4.3.5` + **Nuxt UI `4.12`** + @nuxt/content `3.16` |
+| 包管理器 | pnpm 12（依赖构建设置在 `pnpm-workspace.yaml` 的 `allowBuilds`；`@types/node@^26` 显式安装供 `tsconfig.check.json` 使用）                                                                                |
+| 发布流程 | 分支 / PR 触发两个独立流程：`.github/workflows/check.yml`（oxlint → `tsc` → `build`）与 `prettier.yml`（`format:check`），互不阻塞；部署由 Cloudflare 侧连好 Git 后自动执行，仓库里没有部署流水线        |
+| 许可证   | MIT                                                                                                                                                                                                      |
 
-> 样式由 Nuxt UI 4 接管，**只在确有特殊定制时才手写 CSS**。图标走 Nuxt UI 内置的 `@nuxt/icon`（不要另装 `@nuxt/icon`，两份实例会让 clientBundle 失效）。
+> 样式由 Nuxt UI 4 接管，**只在确有特殊定制时才手写 CSS**。图标走 Nuxt UI 带入的 `@nuxt/icon`**（不要另装第二份，会让 clientBundle 失效）**；这份 icon 通过 `pnpm-workspace.yaml` 的 `patchedDependencies` 打补丁，消除 `addCustomTab` 弃用警告（见「代码风格与 CI」）。
 
 ## 常用命令
 
@@ -61,10 +61,10 @@ pnpm generate                  # 只跑 nuxi generate（不注入字体 / 不校
 pnpm preview                   # wrangler dev：按 Cloudflare 的规则跑静态产物
 pnpm deploy                    # 构建 + wrangler deploy（本地手动发版兜底）
 pnpm exec nuxt prepare         # 生成 .nuxt 类型与 #build/ui.css（改 nuxt.config / app.config 后跑一次）
-pnpm lint                      # ESLint：找「可能出错的地方」
-pnpm lint:fix                  # ESLint 自动修复（漏分号等）
+pnpm lint                      # oxlint：找「可能出错的地方」（配置 .oxlintrc.json）
+pnpm typecheck                 # tsc --noEmit -p tsconfig.check.json（只查 shared/ 与 build/ 的纯 TS）
 pnpm format                    # Prettier 全量重排
-pnpm format:check              # 只检查不写入（CI 用这个）
+pnpm format:check              # 只检查不写入（prettier.yml 用这个）
 ```
 
 - **构建必须零错误零警告**：`nitro.prerender.failOnError: true`，任何预渲染路由 404 都会让构建失败；`scripts/verify-output.mjs` 再逐条对账「枚举了但漏产物」的路由，并断言字体自包含、无 `tools/`、无 server 入口。
@@ -75,16 +75,19 @@ pnpm format:check              # 只检查不写入（CI 用这个）
 
 ## 代码风格与 CI
 
-- **硬约束：语句结束必须写分号。** 两处一起兜：Prettier 的 `"semi": true` 负责排版时补上，ESLint 的 `@stylistic/semi: ['error', 'always']` 负责当场报红（手写或粘贴代码漏分号会直接失败，不用等 `format:check`）。**不要**把任何一方改成 `false` / `'never'`。
-- 分工固定：**Prettier 管排版（缩进、引号、换行、分号），ESLint 只管可能出错的地方**（未定义变量、无效 Vue 用法、可疑 TS 写法）。职责重叠的规则由 `eslint-config-prettier` 关掉，所以不要把格式化规则加回 ESLint，否则两个工具会互相改来改去。
-- 配置文件：`.prettierrc.json`（`singleQuote`、`printWidth: 100`、`endOfLine: auto`）+ `.prettierignore` + `eslint.config.mjs`（flat config）。`content/` 与 `public/` 不进 Prettier：MDC 组件、KaTeX 公式和中文长句经不起换行重排，giscus 皮肤属于外部资源。
+- **硬约束：语句结束必须写分号。** 靠 Prettier 的 `"semi": true` 在排版时补上，`format:check` 把关（lint 已换成 oxlint，不再有 ESLint `@stylistic/semi` 那条硬规则）。**不要**把 `semi` 改成 `false`。
+- 分工固定：**Prettier 管排版（缩进、引号、换行、分号），oxlint 只管可能出错的地方**（`correctness` 类错误、`no-unused-vars` 警告）；配置见 `.oxlintrc.json`，`ignorePatterns` 已排除 `node_modules` / `.nuxt` / `.output` / `.data` / `dist` / `public` / `content`。不要把格式化规则塞回 oxlint。
+- 配置文件：`.prettierrc.json`（`singleQuote`、`printWidth: 100`、`endOfLine: auto`）+ `.prettierignore` + `.oxlintrc.json`。`content/` 与 `public/` 不进 Prettier：MDC 组件、KaTeX 公式和中文长句经不起换行重排，giscus 皮肤属于外部资源。
 - `endOfLine: auto` 是刻意的：仓库里存的是 LF（CI 检出 LF），Windows 工作区是 CRLF，写死 `lf` 会让本机 `format:check` 全红。
-- **CI 只有 `.github/workflows/lint.yml` 一条**：`format:check` → `lint` → `build`（含产物校验），所有 `push` / `pull_request` / `workflow_dispatch` 都跑。部署已交给 Cloudflare 的 Git 集成，仓库里不再有 `deploy.yml` / 预览部署工作流，也不需要 `CLOUDFLARE_*` secrets；检查不过就不该发版，所以构建校验挂在门禁里而不是部署流水线里。
-- **TypeScript 是别名安装的**：`"typescript": "npm:@typescript/typescript6@^6.0.2"`。原因是类型化 lint 的 `typescript-eslint` 目前硬性拒绝 TS 7（启动即抛错），官方给的做法就是让 lint 工具走 TS 6 的 API（见 TS 7.0 发布说明「Running Side-by-Side with TypeScript 6.0」）。本项目构建用 `nuxi generate`、不跑 `tsc`，所以拿不到 TS 7 的 `tsc` 没有影响；**升级 TypeScript 前先确认 typescript-eslint 已支持 TS 7**，否则 `pnpm lint` 会直接崩。
+- **CI 拆成两个独立流程，互不阻塞**：`.github/workflows/check.yml`（oxlint → `tsc` → `build`）与 `prettier.yml`（`format:check`）。旧的单一 `lint.yml`（`format:check` → `lint` → `build`）已删除。部署交给 Cloudflare 的 Git 集成，仓库里不再有 `deploy.yml` / 预览部署工作流，也不需要 `CLOUDFLARE_*` secrets；检查不过就不该发版，所以构建校验挂在门禁里而不是部署流水线里。
+- **TypeScript 已是正式版 7.0**（`"typescript": "7.0.2"`），不再用 `npm:@typescript/typescript6` 别名。旧别名是因为类型化 lint 拒绝 TS 7；现在 lint 换成 oxlint、不再跑类型化 lint，直接用正式版。`tsconfig.check.json` 只覆盖 `shared/` 与 `build/` 的纯 TS（Vue SFC 与自动导入交给 `nuxi prepare` 生成的 `.nuxt` 类型）。**`@types/node@^26` 必须显式保留在 devDependencies**：`tsconfig.check.json` 的 `types: ["node"]` 依赖它；Nuxt 5 nightly 的依赖树不会把它链到顶层，缺了会报 `TS2688: Cannot find type definition file for 'node'`。
+- **`@nuxt/icon` 通过 pnpm patch 修正**：Nuxt UI 带入的 `@nuxt/icon@2.6.3` 内部用弃用的 `addCustomTab` 注册 devtools tab，构建报 NDT_DEP_0005；`patches/` 里的补丁把它换成 `onDevtoolsReady((ctx) => ctx.docks.register(...))`，配置在 `pnpm-workspace.yaml` 的 `patchedDependencies`。升级 icon 后若补丁不再适用，重新生成。
+- **unhead 不锁版本**：Nuxt 5 nightly 要求 `@unhead/vue ^3.5.3`（需要 `prepareHeadInput` 导出），旧锁 3.4.3 会让构建报 `MISSING_EXPORT`。`pnpm-workspace.yaml` 里**不要再给 unhead 加 overrides**；Vite 8 / rolldown 下 3.5.x 无旧版 oxc-parser 的预渲染问题。
+- Nightly 过渡期构建会有两条无害警告：`NUXT_B9001`（externals 被 Nitro v3 忽略，来自兼容层内部配置，项目没配 externals）与 `rollup:before` 钩子弃用（Nitro 3 内部）。产物与 verify 不受影响；等 Nuxt 5 稳定版再处理。
 
 ## 部署（Cloudflare Workers）
 
-- 仓库里**没有部署流水线**：GitHub Pages 时期的 `.github/workflows/deploy.yml`（`upload-pages-artifact` / `deploy-pages`、`pages: write` + `id-token: write` 权限、`github-pages` environment）已整体删除，仓库里也不再有 `.nojekyll` / CNAME 之类 Pages 专属文件。CI 只保留 `lint.yml` 这一条质量门禁。
+- 仓库里**没有部署流水线**：GitHub Pages 时期的 `.github/workflows/deploy.yml`（`upload-pages-artifact` / `deploy-pages`、`pages: write` + `id-token: write` 权限、`github-pages` environment）已整体删除，仓库里也不再有 `.nojekyll` / CNAME 之类 Pages 专属文件。CI 只保留 `check.yml` 与 `prettier.yml` 两条质量门禁，互不阻塞。
 - 部署由 Cloudflare 侧**一次性设置**完成（Workers Builds 连接 GitHub 仓库），之后每次推送自动执行：
   - 生产分支 `master`；构建命令 `pnpm build`；部署命令 `npx wrangler deploy`；产物目录由 `wrangler.jsonc` 的 `assets.directory` 指定，不需要另填根目录。
   - **预览部署**：在 Cloudflare 设置里开启非生产分支 / PR 预览；`wrangler.jsonc` 的 `previews: {}` 声明启用 Worker Previews，预览实例与生产 Worker 相互隔离，不会把流量切走，也不需要仓库里的预览工作流。
