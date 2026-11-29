@@ -1,3 +1,5 @@
+# unhead 不锁定版本：Nuxt 5 nightly 要求 ^3.5.3（需要 prepareHeadInput 导出），
+# 旧锁 3.4.3 会让构建报 MISSING_EXPORT。Vite 8 / rolldown 下 3.5.x 无预渲染问题。
 # pnpm 12：允许执行安装脚本的依赖白名单（esbuild 需要下载本地二进制）
 allowBuilds:
   esbuild: true

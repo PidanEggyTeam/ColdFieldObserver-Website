@@ -43,9 +43,6 @@ export default defineNuxtConfig({
 
   modules: ['@nuxt/content', '@nuxt/ui'],
 
-  // 启用 Nuxt 5 预览期行为（Vite Environment API、大小写路由、Nitro 自动导入关闭等）
-  future: { compatibilityVersion: 5 },
-
   // ============================================================
   // Nuxt UI 接入策略
   //   - fonts: false —— 字体全部自包含（本地 /fonts + Vite 打包），
