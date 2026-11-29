@@ -3,16 +3,16 @@
 # ColdFieldObserver-Website
 
 ![Last Commit](https://img.shields.io/github/last-commit/PidanEggyTeam/ColdFieldObserver-Website?label=Last%20Commit)
-[![Nuxt](https://img.shields.io/badge/Nuxt-4.6.4-00DC82?logo=Nuxt&logoColor=white)](https://nuxt.com/)
+[![Nuxt](https://img.shields.io/badge/Nuxt-4.7.0-00DC82?logo=Nuxt&logoColor=white)](https://nuxt.com/)
 [![Nuxt UI](https://img.shields.io/badge/Nuxt%20UI-4.12-00DC82?logo=Nuxt&logoColor=white)](https://ui.nuxt.com/)
-[![Vue](https://img.shields.io/badge/Vue-3.5.45-4FC08D?logo=Vue.js&logoColor=white)](https://cn.vuejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-6.0.2-3178C6?logo=TypeScript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vue](https://img.shields.io/badge/Vue-3.5.46-4FC08D?logo=Vue.js&logoColor=white)](https://cn.vuejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-3178C6?logo=TypeScript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4.3.5-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 [![BiliBili](https://img.shields.io/badge/BiliBili-冷域观者-FF69B4?logo=bilibili&logoColor=F5F5F5)](https://space.bilibili.com/3632301571311734)
 [![GitHub](https://img.shields.io/badge/GitHub-ColdFieldObserver-blue?logo=github&logoColor=F5F5F5)](https://github.com/ColdFieldObserver)
 
-冷域观者的个人网站，使用 Nuxt 4 + Nuxt UI + @nuxt/content + TypeScript + Tailwind CSS 构建，通过 `nuxi generate` 静态生成（SSG）后以 assets-only Worker 部署到 **Cloudflare Workers**。现代圆角版式 + 机甲蓝主题色，无后端、无第三方统计脚本。
+冷域观者的个人网站，使用 Nuxt 4.7.0（开启 `compatibilityVersion: 5` 预览 Nuxt 5 行为）+ Nuxt UI + @nuxt/content + TypeScript + Tailwind CSS 构建，通过 `nuxi generate` 静态生成（SSG）后以 assets-only Worker 部署到 **Cloudflare Workers**。现代圆角版式 + 机甲蓝主题色，无后端、无第三方统计脚本。
 
 </div>
 
@@ -32,12 +32,13 @@
 
 ## 技术栈
 
-- [Nuxt 4](https://nuxt.com/)（Vite + Nitro 预渲染 + SSG）
+- [Nuxt 4.7](https://nuxt.com/)（稳定版，`future.compatibilityVersion: 5` 预览 Nuxt 5 行为；Vite + Nitro 预渲染 + SSG）
+- [Vue 3.5 / Vue Router 5](https://cn.vuejs.org/)（显式 peer 依赖，由项目直接声明）
 - [Nuxt UI 4](https://ui.nuxt.com/)（组件、主题变量与语义色；`ui.colorMode` / `ui.fonts` 均关闭，主题与字体仍由项目自己掌管）
 - [@nuxt/content v3](https://content.nuxt.com/)（Markdown 内容库，MDC + Shiki 双主题）
-- [TypeScript](https://www.typescriptlang.org/)
+- [TypeScript 7](https://www.typescriptlang.org/)（正式版；lint 用 [oxlint](https://oxc.rs/docs/guide/usage/linter.html)，`pnpm typecheck` 走 `tsconfig.check.json`；`@types/node` 显式安装）
 - [Tailwind CSS v4](https://tailwindcss.com/)（`@theme` 设计令牌 + 工具类 + **Preflight**）
-- [@nuxt/icon](https://nuxt.com/modules/icon)（随 Nuxt UI 内置，Lucide + Simple Icons，构建期内联为 SVG）
+- [@nuxt/icon](https://nuxt.com/modules/icon)（随 Nuxt UI 内置，Lucide + Simple Icons，构建期内联为 SVG；通过 pnpm patch 修正 `addCustomTab` 弃用警告）
 - [KaTeX](https://katex.org/)（数学公式，`remark-math` + `rehype-katex`）
 - [Cloudflare Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/)（assets-only Worker，Git 集成自动部署与预览部署）
 
@@ -57,6 +58,7 @@
 4. `pnpm dev` 启动开发服务器（默认 `http://localhost:3000`）
 5. `pnpm build` = `nuxi generate` + 生成根目录 `sitemap.xml` + 注入自包含字体 + 产物校验（`scripts/verify-output.mjs`），静态产物输出在 **`.output/public`**
 6. `pnpm preview` 用 `wrangler dev` 按 Cloudflare 的规则本地验收；`pnpm deploy` 是本地手动发版兜底（正常发版由 Cloudflare 自动完成）
+7. 提交前可本地跑 `pnpm lint`（oxlint）、`pnpm typecheck`（`tsc`，只查 `shared/` 与 `build/`）、`pnpm format:check`（Prettier）；CI 把它们拆成 `check.yml` 与 `prettier.yml` 两个互不阻塞的流程
 
 > [!TIP]
 > 如果 `npm install` 安装较慢，可先执行 `npm config set registry https://registry.npmmirror.com` 切换至镜像源。
@@ -108,7 +110,7 @@
 | 预览部署 | 在 Cloudflare 开启非生产分支 / PR 预览；`previews: {}` 声明启用 Worker Previews，与生产 Worker 隔离 |
 | 运行环境 | Node 22 + pnpm（`packageManager` 指定版本）                                                         |
 
-- **CI 只保留 `.github/workflows/lint.yml`**：`format:check` → `lint` → `build`（含产物校验），不通过就不该发版；仓库不再需要 `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` 等 secrets。
+- **CI 只有两个互不阻塞的流程**：`.github/workflows/check.yml`（oxlint → `tsc` → build，含产物校验）与 `prettier.yml`（`format:check`）；不通过就不该发版。仓库不再需要 `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` 等 secrets。Nightly + Nitro 3 过渡期构建里的 `NUXT_B9001`（externals ignored）与 `rollup:before` 弃用警告属兼容层提示，不影响产物。
 - `wrangler.jsonc` 无 `main` 字段，纯静态资源、请求不计费；`html_handling: auto-trailing-slash` 兼容 `xxx.html` 与 `xxx/index.html` 混合产物，`not_found_handling: 404-page` 使用预渲染的 `404.html`。
 - 本地兜底：`pnpm preview`（`wrangler dev`）按线上规则验收，`pnpm deploy` 手动发版。
 

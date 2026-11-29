@@ -2,8 +2,8 @@ import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
-import { buildRoutes } from './build/post-index';
-import { rehypeExternalLinksBlank } from './build/rehype-external-links';
+import { buildRoutes } from './build/post-index.ts';
+import { rehypeExternalLinksBlank } from './build/rehype-external-links.ts';
 
 // ============================================================
 // 冷域观者的个人网站 · Nuxt 站点配置
@@ -42,6 +42,9 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
 
   modules: ['@nuxt/content', '@nuxt/ui'],
+
+  // 启用 Nuxt 5 预览期行为（Vite Environment API、大小写路由、Nitro 自动导入关闭等）
+  future: { compatibilityVersion: 5 },
 
   // ============================================================
   // Nuxt UI 接入策略
@@ -118,6 +121,10 @@ export default defineNuxtConfig({
 
   // 内容渲染：目录深度、双主题代码高亮、数学公式（KaTeX 替代旧的 mathjax3）
   content: {
+    // 用 Node 内置的 node:sqlite 做内容索引数据库，免掉 better-sqlite3 的原生编译
+    // （Windows 上少一个坑，CI 也不必再放行原生安装脚本）。Node 22 会打一条
+    // ExperimentalWarning，属正常，不影响构建。
+    experimental: { sqliteConnector: 'native' },
     build: {
       markdown: {
         toc: { depth: 3, searchDepth: 3 },

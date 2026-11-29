@@ -1,3 +1,4 @@
+import { defineEventHandler } from 'nuxt/server';
 import { queryCollection } from '@nuxt/content/server';
 import { FEED_LIMIT, SITE } from '#shared/site';
 import { absoluteUrl, byDateDesc, toBasePost } from '#shared/utils/post';
@@ -46,6 +47,6 @@ ${items}
   </channel>
 </rss>`;
 
-  setHeader(event, 'Content-Type', 'application/rss+xml; charset=utf-8');
+  event.res.headers.set('Content-Type', 'application/rss+xml; charset=utf-8');
   return xml;
 });
